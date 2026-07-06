@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gerenciador Juros Compostos - 30 Dias</title>
+    <style>
+        /* --- DESIGN SYSTEM UNIFICADO (DARK MODE MODERN) --- */
+        :root {
+            --bg-main: #0B0E14;
+            --bg-card: #151A24;
+            --bg-input: #1C2431;
+            --text-main: #F0F4F8;
+            --text-muted: #8295A5;
+            --accent-blue: #2F80ED;
+            --accent-green: #27AE60;
+            --accent-red: #EB5757;
+            --border-radius: 12px;
+            --transition: all 0.2s ease-in-out;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            padding: 16px;
+            padding-bottom: 40px;
+        }
+
+        .app-container {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 10px 0;
+        }
+
+        header h1 {
+            font-size: 1.4rem;
+            color: var(--text-main);
+            font-weight: 700;
+        }
+
+        header p {
+            font-size: 0.85rem;
+            color: var(--accent-blue);
+            margin-top: 4px;
+        }
+
+        /* --- CARDS DE CONFIGURAÇÃO E CONFIGS --- */
+        .card {
+            background-color: var(--bg-card);
+            border-radius: var(--border-radius);
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        .form-control {
+            width: 100%;
+            background-color: var(--bg-input);
+            border: 1px solid #2C374E;
+            color: var(--text-main);
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .form-control:focus {
+            border-color: var(--accent-blue);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            background-color: var(--accent-blue);
+            color: white;
+            transition: var(--transition);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        /* --- COMPONENTES DA TABELA DE 30 DIAS --- */
+        .lista-dias {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .dia-item {
+            background-color: var(--bg-card);
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-left: 4px solid var(--text-muted);
+            transition: var(--transition);
+        }
+
+        /* Estados do dia baseado na operação do usuário */
+        .dia-item.status-win { border-left-color: var(--accent-green); background-color: rgba(39, 174, 96, 0.04); }
+        .dia-item.status-loss { border-left-color: var(--accent-red); background-color: rgba(235, 87, 87, 0.04); }
+
+        .dia-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .dia-numero {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .dia-valores {
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .dia-meta {
+            font-size: 0.75rem;
+            color: var(--accent-blue);
+        }
+
+        /* Botões de Ação na Direita */
+        .dia-acoes {
+            display: flex;
+            gap: 6px;
+        }
+
+        .btn-status {
+            border: 1px solid #2C374E;
+            background-color: var(--bg-input);
+            color: var(--text-muted);
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .btn-status.active-win {
+            background-color: var(--accent-green);
+            color: white;
+            border-color: var(--accent-green);
+        }
+
+        .btn-status.active-loss {
+            background-color: var(--accent-red);
+            color: white;
+            border-color: var(--accent-red);
+        }
+
+        /* Resumo no topo da lista */
+        .resumo-banca {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <header>
+            <h1>Gerenciador 30 Dias</h1>
+            <p>Juros Compostos Diários</p>
+        </header>
+
+        <!-- Painel de Configuração Inicial -->
+        <div class="card">
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Banca Inicial ($ / R$)</label>
+                    <input type="number" step="any" id="cfg-banca" class="form-control" value="100.00" oninput="app.calcularTabela()">
+                </div>
+                <div class="form-group">
+                    <label>Meta Diária (%)</label>
+                    <input type="number" step="any" id="cfg-meta-pct" class="form-control" value="5.00" oninput="app.calcularTabela()">
+                </div>
+            </div>
+            <button class="btn" onclick="app.limparStatus()">🔄 Resetar Progresso dos Dias</button>
+        </div>
+
+        <!-- Tabela Gerada Dinamicamente -->
+        <div class="resumo-banca">
+            <span>Projeção para o final de 30 dias:</span>
+            <strong id="total-projetado" style="color: var(--accent-green);">0.00</strong>
+        </div>
+
+        <div class="lista-dias" id="container-dias">
+            <!-- Os 30 dias serão inseridos aqui pelo JavaScript -->
+        </div>
+
+    </div>
+
+    <!-- ================= LOGIC MOTOR ================= -->
+    <script>
+        class SimplesCompostosManager {
+            constructor() {
+                this.progressoDias = {}; // Armazena se o dia foi 'WIN', 'LOSS' ou 'PENDENTE'
+                this.init();
+            }
+
+            init() {
+                this.carregarLocalStorage();
+                this.calcularTabela();
+            }
+
+            carregarLocalStorage() {
+                const salvo = localStorage.getItem('simples_juros_progresso');
+                const bancaSalva = localStorage.getItem('simples_juros_banca');
+                const metaSalva = localStorage.getItem('simples_juros_meta');
+
+                if (salvo) this.progressoDias = JSON.parse(salvo);
+                if (bancaSalva) document.getElementById('cfg-banca').value = bancaSalva;
+                if (metaSalva) document.getElementById('cfg-meta-pct').value = metaSalva;
+            }
+
+            salvarLocalStorage() {
+                localStorage.setItem('simples_juros_progresso', JSON.stringify(this.progressoDias));
+                localStorage.setItem('simples_juros_banca', document.getElementById('cfg-banca').value);
+                localStorage.setItem('simples_juros_meta', document.getElementById('cfg-meta-pct').value);
+            }
+
+            formatar(valor) {
+                return parseFloat(valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            calcularTabela() {
+                const bancaInicialInput = parseFloat(document.getElementById('cfg-banca').value);
+                const metaPctInput = parseFloat(document.getElementById('cfg-meta-pct').value);
+
+                const container = document.getElementById('container-dias');
+                container.innerHTML = '';
+
+                if (isNaN(bancaInicialInput) || isNaN(metaPctInput) || bancaInicialInput <= 0) {
+                    return;
+                }
+
+                let bancaAcumulada = bancaInicialInput;
+                const taxa = metaPctInput / 100;
+
+                for (let dia = 1; dia <= 30; dia++) {
+                    // Cálculo de juros compostos para o dia corrente
+                    let metaDoDia = bancaAcumulada * taxa;
+                    let bancaAlvoFinalDoDia = bancaAcumulada + metaDoDia;
+
+                    // Verifica status salvo deste dia
+                    const statusAtual = this.progressoDias[dia] || 'PENDENTE';
+
+                    // Criar elemento HTML da linha do dia
+                    const item = document.createElement('div');
+                    item.className = `dia-item`;
+                    
+                    if (statusAtual === 'WIN') item.classList.add('status-win');
+                    if (statusAtual === 'LOSS') item.classList.add('status-loss');
+
+                    item.innerHTML = `
+                        <div class="dia-info">
+                            <span class="dia-numero">DIA ${dia.toString().padStart(2, '0')}</span>
+                            <span class="dia-valores">Banca: ${this.formatar(bancaAcumulada)}</span>
+                            <span class="dia-meta">Meta do dia: +${this.formatar(metaDoDia)} (Alvo: ${this.formatar(bancaAlvoFinalDoDia)})</span>
+                        </div>
+                        <div class="dia-acoes">
+                            <button class="btn-status ${statusAtual === 'WIN' ? 'active-win' : ''}" onclick="app.alterarStatus(${dia}, 'WIN')">WIN</button>
+                            <button class="btn-status ${statusAtual === 'LOSS' ? 'active-loss' : ''}" onclick="app.alterarStatus(${dia}, 'LOSS')">LOSS</button>
+                        </div>
+                    `;
+
+                    container.appendChild(item);
+
+                    // Para o próximo dia, a banca inicial passa a ser o alvo final deste dia (Compostos Puro)
+                    bancaAcumulada = bancaAlvoFinalDoDia;
+                }
+
+                // Exibe a projeção final total do 30º dia no topo
+                document.getElementById('total-projetado').innerText = this.formatar(bancaAcumulada);
+                this.salvarLocalStorage();
+            }
+
+            alterarStatus(dia, tipo) {
+                // Se clicar no botão que já está ativo, reseta para pendente, senão ativa o novo estado
+                if (this.progressoDias[dia] === tipo) {
+                    this.progressoDias[dia] = 'PENDENTE';
+                } else {
+                    this.progressoDias[dia] = tipo;
+                }
+                this.calcularTabela();
+            }
+
+            limparStatus() {
+                if (confirm('Deseja zerar as marcações de WIN/LOSS de todos os dias?')) {
+                    this.progressoDias = {};
+                    this.calcularTabela();
+                }
+            }
+        }
+
+        const app = new SimplesCompostosManager();
+    </script>
+</body>
+</html>
